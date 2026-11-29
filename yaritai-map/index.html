@@ -28,6 +28,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .logo img{width:100%;height:100%;object-fit:cover}
 .brand{font:900 1.45rem/1.15 var(--f-head);color:var(--accent);margin:0;letter-spacing:.02em}
 .tagline{font-size:.75rem;color:#765c45;margin:3px 0 0}
+.brandrow{position:relative}
+.menubtn{margin-left:auto;align-self:center;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:#fffdf8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;flex:none;padding:0}
+.menubtn span{display:block;width:20px;height:2.5px;border-radius:2px;background:var(--ink)}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #80552a26;padding:6px;min-width:230px;display:flex;flex-direction:column}
+.menu a{color:var(--ink);text-decoration:none;font-weight:700;padding:12px 14px;border-radius:12px}
+.menu a:hover,.menu a:focus-visible{background:#fff1d8}
 .top .chip{display:inline-block;margin-top:5px;font-size:.68rem;padding:1px 9px}
 h2{font:700 1.15rem/1.45 var(--f-head);margin:0 0 4px}
 h3{font:700 1rem/1.5 var(--f-head);margin:0}
@@ -80,7 +86,9 @@ footer{font-size:.7rem;color:#a18f7d;text-align:center;padding:28px 0 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <style id="catstyle"></style>
-<header class="top"><div class="brandrow"><div class="logo" id="logo">🗺️</div><div><h1 class="brand">やりたいこと地図</h1><p class="tagline">好きなことを並べて、いまの自分の地図をつくろう</p><span id="status" class="chip">読み込み中</span></div></div></header>
+<header class="top"><div class="brandrow"><div class="logo" id="logo">🗺️</div><div><h1 class="brand">やりたいこと地図</h1><p class="tagline">好きなことを並べて、いまの自分の地図をつくろう</p><span id="status" class="chip">読み込み中</span></div>
+<button id="menuBtn" class="menubtn" type="button" aria-label="メニュー" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<div id="menu" class="menu" hidden><a href="#cats">🏷️ 分類を自分で決める</a><a href="#backup">💾 バックアップと復元</a></div></div></header>
 <div class="wrap">
 <nav class="tabs" role="tablist" aria-label="手順">
 <button class="tab" id="t-write" role="tab">✏️ 書き出す</button><button class="tab" id="t-map" role="tab">🗺️ 地図</button><button class="tab" id="t-roots" role="tab">🌱 根っこ</button><button class="tab" id="t-rank" role="tab">⭐ 優先順位</button><button class="tab" id="t-plan" role="tab">📝 まとめ</button>
@@ -91,6 +99,8 @@ footer{font-size:.7rem;color:#a18f7d;text-align:center;padding:28px 0 8px}
 <section id="p-roots" class="panel" hidden><div id="r-body"></div></section>
 <section id="p-rank" class="panel" hidden><div id="k-body"></div></section>
 <section id="p-plan" class="panel" hidden><div id="s-body"></div></section>
+<section id="p-cats" class="panel" hidden><div id="c-body"></div></section>
+<section id="p-backup" class="panel" hidden><div id="b-body"></div></section>
 </main>
 <footer>やりたいこと地図 Ver.1.0<br>© 2026 KOBATOBOOKS</footer>
 </div>
@@ -148,10 +158,12 @@ function ranked(){
   return L;
 }
 const TABS=['write','map','roots','rank','plan'];
-const R={};let cur='write';
+const PAGES=TABS.concat(['cats','backup']);
+const R={};let cur='write',lastTab='write';
 function show(t){
-  if(TABS.indexOf(t)<0)t='write';cur=t;
-  TABS.forEach(k=>{$('#p-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t?'true':'false');});
+  if(PAGES.indexOf(t)<0)t='write';cur=t;if(TABS.indexOf(t)>=0)lastTab=t;closeMenu();
+  PAGES.forEach(k=>{$('#p-'+k).hidden=k!==t;});
+  TABS.forEach(k=>{$('#t-'+k).setAttribute('aria-selected',k===t?'true':'false');});
   R[t]();window.scrollTo(0,0);
 }
 function flash(b,t){const o=b.dataset.o||b.textContent;b.dataset.o=o;b.textContent=t;setTimeout(()=>{b.textContent=o;},1800);}
@@ -176,26 +188,22 @@ function card(i,box){
     AX.map(a=>{const o=h('output',{text:i.s[a.k]});
       return h('label',{class:'sl',title:a.d},h('span',{text:a.n}),h('input',{type:'range',min:1,max:10,step:1,value:i.s[a.k],'aria-label':a.n,oninput:e=>{i.s[a.k]=+e.target.value;o.textContent=e.target.value;save();}}),o);}));
 }
-let catOpen=false;
 function catEditor(){
   const rows=S.cats.map(c=>{
     const sw=h('button',{class:'swatch k-'+c.id,type:'button','aria-label':c.name+'の色を変える',title:'タップで色が変わります',onclick:()=>{c.color=PAL[(PAL.indexOf(c.color)+1)%PAL.length];catCSS();save();}});
-    const nm=h('input',{type:'text',value:c.name,maxlength:12,'aria-label':'分類の名前',oninput:e=>{c.name=e.target.value;save();},onchange:()=>{if(!c.name.trim())c.name='(名前なし)';save();renderWrite();}});
+    const nm=h('input',{type:'text',value:c.name,maxlength:12,'aria-label':'分類の名前',oninput:e=>{c.name=e.target.value;save();},onchange:()=>{if(!c.name.trim())c.name='(名前なし)';save();R.cats();}});
     const used=S.items.filter(i=>catOf(i.cat).id===c.id).length;
     const del=h('button',{class:'btn sm danger',type:'button','aria-label':c.name+'を消す',onclick:e=>{
       if(S.cats.length<=1){flash(e.currentTarget,'最後の1つは消せません');return;}
       const b=e.currentTarget;
       if(used&&!b.dataset.arm){b.dataset.arm='1';b.textContent=used+'件を移して消す';setTimeout(()=>{delete b.dataset.arm;b.textContent='消す';},3000);return;}
       S.cats=S.cats.filter(x=>x!==c);const to=(S.cats.find(x=>x.name==='その他')||S.cats[S.cats.length-1]).id;
-      S.items.forEach(i=>{if(i.cat===c.id)i.cat=to;});catCSS();save();renderWrite();}},'消す');
+      S.items.forEach(i=>{if(i.cat===c.id)i.cat=to;});catCSS();save();R.cats();}},'消す');
     return h('div',{class:'catrow'},sw,nm,h('span',{class:'muted',style:'font-size:.8rem;white-space:nowrap',text:used+'件'}),del);});
   const inp=h('input',{type:'text',maxlength:12,placeholder:'新しい分類(例: 音楽)','aria-label':'新しい分類',style:'flex:1'});
-  const add=()=>{const v=inp.value.trim();if(!v)return;const used=S.cats.map(c=>c.color);S.cats.push({id:uid(),name:v,color:PAL.find(p=>used.indexOf(p)<0)||PAL[S.cats.length%PAL.length]});catCSS();save();renderWrite();};
+  const add=()=>{const v=inp.value.trim();if(!v)return;const used=S.cats.map(c=>c.color);S.cats.push({id:uid(),name:v,color:PAL.find(p=>used.indexOf(p)<0)||PAL[S.cats.length%PAL.length]});catCSS();save();R.cats();};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)add();});
-  const d=h('details',{class:'card',ontoggle:e=>{catOpen=e.currentTarget.open;}},h('summary',{text:'🏷️ 分類を自分で決める'}),
-    h('p',{class:'muted',style:'font-size:.85rem;margin:6px 0 8px'},'名前は書き換えられます。色の丸をタップすると色が変わります。'),
-    h('div',{},rows),h('div',{class:'row',style:'margin-top:10px;flex-wrap:nowrap'},inp,h('button',{class:'btn sm',type:'button',onclick:add},'追加')));
-  d.open=catOpen;return d;
+  return h('div',{class:'card'},h('div',{},rows),h('div',{class:'row',style:'margin-top:10px;flex-wrap:nowrap'},inp,h('button',{class:'btn sm',type:'button',onclick:add},'追加')));
 }
 function renderWrite(){
   const box=$('#w-body');box.replaceChildren();
@@ -216,7 +224,6 @@ function renderWrite(){
     S.items.push({id:uid(),name:'',cat:'etc',kw:'',note:'',s:{fun:5,flow:5,grow:5,work:5,now:5},sk:[],role:'auto',next:''});save();renderWrite();
     const n=document.querySelectorAll('#w-body input.nm');if(n.length)n[n.length-1].focus();}},'やりたいことを追加'),
     h('button',{class:'btn ghost',type:'button',onclick:()=>{location.hash='map';}},'地図で見る →')));
-  col.append(catEditor());
 }
 R.write=renderWrite;
 /* ---------- 2 地図 ---------- */
@@ -387,24 +394,48 @@ function renderPlan(){
   const av=h('textarea',{'aria-label':'減らすこと',placeholder:'いまの時間を使っていて、減らしてよいこと',oninput:e=>{S.avoid=e.target.value;save();upd();}});av.value=S.avoid||'';
   const qu=h('textarea',{'aria-label':'聞きたいこと',placeholder:'先生・先輩・卒業生に聞いてみたいこと',oninput:e=>{S.question=e.target.value;save();upd();}});qu.value=S.question||'';
   const cb=h('button',{class:'btn',type:'button',onclick:e=>copyText(sum,e.currentTarget)},'まとめをコピー');
-  const bk=h('textarea',{id:'bktext',readonly:true,style:'min-height:70px','aria-label':'バックアップ用データ'});bk.value=JSON.stringify(S);
-  const im=h('textarea',{id:'imtext',style:'min-height:70px',placeholder:'バックアップのデータをここに貼り付け','aria-label':'読み込むデータ'});
-  const msg=h('span',{class:'muted',style:'font-size:.85rem'});
   box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},
     h('div',{},h('h2',{text:'いまの答えを1枚にまとめよう'}),h('p',{class:'muted',style:'margin:0'},'結論は変わってかまいません。いまの時点の判断として残し、数か月後に見直します。')),
     L.length?h('div',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},h('h3',{text:'次の一歩'}),steps):h('div',{class:'card muted',text:'役割が付いたやりたいことがありません。'}),
     h('div',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},h('label',{class:'sel'},'減らすこと',av),h('label',{class:'sel'},'聞いてみたいこと',qu)),
-    h('div',{class:'card',style:'display:flex;flex-direction:column;gap:8px'},h('h3',{text:'まとめ'}),sum,h('div',{class:'row'},cb)),
-    h('details',{class:'card'},h('summary',{text:'バックアップと復元'}),
-      h('p',{class:'muted',style:'font-size:.88rem'},'データはこのスマホの中だけに保存され、どこにも送られません。機種変更のときや念のための控えに、下の文字列をコピーしてメモアプリなどに残してください。'),
-      bk,h('div',{class:'row',style:'margin:8px 0'},h('button',{class:'btn ghost',type:'button',onclick:e=>{bk.value=JSON.stringify(S);copyText(bk,e.currentTarget);}},'バックアップをコピー')),
-      im,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost',type:'button',onclick:()=>{
-        try{const o=JSON.parse(im.value);if(!o||!Array.isArray(o.items)||!Array.isArray(o.skills))throw 0;S=norm(o);S.sample=false;catCSS();save();msg.textContent='読み込みました。';renderPlan();}
-        catch(e){msg.textContent='読み込めませんでした。バックアップ全体を貼り付けてください。';}}},'読み込む'),msg))));
+    h('div',{class:'card',style:'display:flex;flex-direction:column;gap:8px'},h('h3',{text:'まとめ'}),sum,h('div',{class:'row'},cb))));
   upd();
 }
 R.plan=renderPlan;
+/* ---------- メニュー：バックアップ ---------- */
+function backHead(t,sub){return h('div',{},h('button',{class:'btn sm ghost',type:'button',style:'margin-bottom:8px',onclick:()=>{location.hash=lastTab;}},'← 戻る'),h('h2',{text:t}),h('p',{class:'muted',style:'margin:0'},sub));}
+function doImport(text,msg){
+  try{const o=JSON.parse(text);if(!o||!Array.isArray(o.items)||!Array.isArray(o.skills))throw 0;S=norm(o);S.sample=false;catCSS();save();renderBackup('読み込みました。'+S.items.length+'件のやりたいことが入りました。');}
+  catch(e){msg.textContent='読み込めませんでした。やりたいこと地図のバックアップを選んでください。';}
+}
+function renderBackup(note){
+  const box=$('#b-body');box.replaceChildren();
+  const msg=h('p',{class:'bad',style:'margin:0;font-size:.88rem',text:note||''});if(note)msg.className='good';
+  const fileIn=h('input',{type:'file',accept:'application/json,.json,.txt',hidden:true,onchange:e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result),msg);r.readAsText(f);e.target.value='';}});
+  const exp=()=>{const d=new Date(),n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),download:'やりたいこと地図_バックアップ_'+n+'.json'});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+  const bk=h('textarea',{readonly:true,style:'min-height:70px','aria-label':'バックアップ用データ'});bk.value=JSON.stringify(S);
+  const im=h('textarea',{style:'min-height:70px',placeholder:'コピーしておいた文字列をここに貼り付け','aria-label':'読み込むデータ'});
+  box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+    backHead('💾 バックアップと復元','データはこのスマホの中だけに保存され、どこにも送られません。機種変更や念のための控えに、ときどき書き出しておきましょう。'),
+    msg,
+    h('div',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},h('h3',{text:'ファイルで保存する'}),
+      h('p',{class:'muted',style:'margin:0;font-size:.88rem'},'「書き出す」を押すとファイルができます。iPhoneでは「ファイル」アプリに保存してください。'),
+      h('div',{class:'row'},h('button',{class:'btn',type:'button',onclick:exp},'書き出す'),h('button',{class:'btn ghost',type:'button',onclick:()=>fileIn.click()},'ファイルから読み込む'),fileIn)),
+    h('details',{class:'card'},h('summary',{text:'文字列でコピーする方法'}),
+      h('p',{class:'muted',style:'font-size:.88rem'},'メモアプリやLINEの自分用トークに貼っておく方法です。'),
+      bk,h('div',{class:'row',style:'margin:8px 0 14px'},h('button',{class:'btn ghost',type:'button',onclick:e=>{bk.value=JSON.stringify(S);copyText(bk,e.currentTarget);}},'文字列をコピー')),
+      im,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost',type:'button',onclick:()=>doImport(im.value,msg)},'貼り付けた文字列を読み込む'))),
+    h('p',{class:'muted',style:'font-size:.82rem;margin:0'},'読み込むと、いまの内容は読み込んだ内容に置き換わります。')));
+}
+R.backup=()=>renderBackup();
+R.cats=()=>{const box=$('#c-body');box.replaceChildren();box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},backHead('🏷️ 分類を自分で決める','やりたいことに付ける分類です。名前は書き換えられます。色の丸をタップすると色が変わります。'),catEditor()));};
 /* ---------- 起動 ---------- */
+function closeMenu(){const m=$('#menu');if(m){m.hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');}}
+$('#menuBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#menu'),o=m.hidden;m.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o?'true':'false');});
+$('#menu').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')==='#'+cur){e.preventDefault();show(cur);}});
+document.addEventListener('click',e=>{if(!e.target.closest('#menu'))closeMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
 TABS.forEach(t=>{$('#t-'+t).addEventListener('click',()=>{if(location.hash.slice(1)===t)show(t);else location.hash=t;});});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 let rz=null,lastW=0;const redraw=()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=$('#mapwrap');if(cur==='map'&&w&&Math.abs(w.clientWidth-lastW)>4)drawMap();},120);};
