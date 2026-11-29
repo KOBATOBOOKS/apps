@@ -160,7 +160,7 @@ async function copyText(ta,btn){
   catch(e){ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}flash(btn,ok?'コピーしました':'選択しました。Ctrl+Cでコピー');}
 }
 S=norm(load());
-(function(){const im=new Image();im.alt='';im.onload=()=>{const l=$('#logo');l.textContent='';l.append(im);};im.src='logo.png';})();
+(function(){const fs=['logo.png','logo.jpg','logo.jpeg','logo.webp','logo.JPG','logo.PNG'];let n=0;const tryNext=()=>{if(n>=fs.length)return;const im=new Image();im.alt='';im.onload=()=>{const l=$('#logo');l.textContent='';l.append(im);};im.onerror=tryNext;im.src=fs[n++];};tryNext();})();
 /* ---------- 1 書き出す ---------- */
 function card(i,box){
   const out={};
