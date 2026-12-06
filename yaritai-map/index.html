@@ -450,7 +450,7 @@ function promptFor(item,mode,hours){
     request,
     '「今週の一歩」は、いつ・何をするかがわかり、ひとりでも始められる短い一文にしてください。',
     '無理に案を埋めないでください。思いつかなければ suggestions を空の配列にしてください。',
-    'アプリに貼り戻せるよう、説明文なしでJSONオブジェクトを1つ返してください。キーは suggestions、値は案の配列です。各案は'+keys+'をキーにし、値はすべて短い文字列にしてください。',
+    'アプリに貼り戻せるよう、JSONオブジェクトを1つだけ、json指定のコードブロックに入れて返してください。説明文は不要です。キーは suggestions、値は案の配列です。各案は'+keys+'をキーにし、値はすべて短い文字列にしてください。',
     '',
     '気になること：'+item.name.trim(),
     item.note?.trim()?'ひとこと：'+item.note.trim():'',
@@ -461,7 +461,15 @@ function promptFor(item,mode,hours){
 const suggestionKeys=['案','理由','相手と困りごと','届ける形','毎週の手間','今週の一歩'];
 function readSuggestions(text){
   const clean=text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
-  const data=JSON.parse(clean);
+  let data;
+  try{
+    data=JSON.parse(clean);
+  }catch{
+    // iPhoneなどで置き換わった引用符だけを戻す。普通のJSONは上でそのまま読む。
+    const strings=/("(?:\\.|[^"\\])*")|“((?:\\.|[^\\])*?)”(?=\s*[:,}\]])/g;
+    const normalized=clean.replace(strings,(match,plain,body)=>plain??'"'+body.replace(/\\.|"/g,part=>part==='"'?'\\"':part)+'"');
+    data=JSON.parse(normalized);
+  }
   if(!Array.isArray(data?.suggestions))throw new Error('suggestions');
   return data.suggestions.slice(0,3).map(entry=>{
     if(typeof entry?.['今週の一歩']!=='string'||!entry['今週の一歩'].trim())throw new Error('step');
@@ -483,7 +491,7 @@ function renderPlan(){
   step.value=item.next||'';
   const sum=h('textarea',{id:'sumtext',readonly:true,'aria-label':'まとめの文章'});
   const prompt=h('textarea',{readonly:true,rows:5,'aria-label':'AIに貼り付ける相談文'});
-  const response=h('textarea',{rows:5,placeholder:'普段使うAIの返事を貼り付ける','aria-label':'AIの返事'});
+  const response=h('textarea',{rows:5,placeholder:'普段使うAIの返事を貼り付ける','aria-label':'AIの返事',autocapitalize:'off',autocorrect:'off',spellcheck:'false'});
   const mode=h('select',{},h('option',{value:'start',text:'今週、何から始める？'}),h('option',{value:'help',text:'誰かの役に立つ形を考える'}));
   const status=h('p',{role:'status',class:'muted'});
   const suggestions=h('div',{class:'idea-grid'});
@@ -539,7 +547,7 @@ function renderPlan(){
     h('div',{class:'card'},h('label',{class:'sel'},'どれを試す？',choose),
       h('label',{class:'sel',style:'margin-top:10px'},'今週やること',step)),
     h('details',{class:'card',open:!!item.suggestions?.length},h('summary',{text:'普段使うAIに相談する'}),
-      h('p',{class:'muted',text:'内容を確認して、普段使うAIに貼り付けてください。日記は相談文に入りません。'}),
+      h('p',{class:'muted',text:'内容を確認して、普段使うAIに貼り付けてください。日記は相談文に入りません。AIの返事は、コード欄のコピーボタンからコピーできます。'}),
       h('label',{class:'sel'},'相談したいこと',mode),
       prompt,h('div',{class:'row'},h('button',{class:'btn',type:'button',onclick:e=>copyText(prompt,e.currentTarget)},'相談文をコピー')),
       h('label',{class:'sel',style:'margin-top:12px'},'AIの返事',response),
