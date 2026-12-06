@@ -66,12 +66,6 @@ details>summary{cursor:pointer;font-weight:700}
 .sel{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted);gap:2px}
 .mapwrap{width:100%;min-width:0}.mapwrap svg{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px}
 .mapwrap circle{cursor:pointer}
-.scroll{overflow-x:auto}
-.mx{border-collapse:collapse;font-size:.9rem}.mx th,.mx td{padding:4px 6px;text-align:center}
-.mx thead th.v{writing-mode:vertical-rl;text-align:left;font-weight:700;border-bottom:4px solid var(--cc);padding:8px 4px;max-height:9em}
-.mx tbody th{text-align:left;font-weight:500;white-space:nowrap}
-.cell{width:30px;height:30px;border:1px solid var(--line);background:var(--sunken);border-radius:9px;cursor:pointer;padding:0}
-.cell[aria-pressed="true"]{background:var(--cc);border-color:var(--cc)}
 .bar{display:inline-block;width:70px;height:8px;background:var(--sunken);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:6px}.bar i{display:block;height:100%;background:var(--accent2)}
 .rk{display:grid;grid-template-columns:1.6em 1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
 .rk:first-child{border-top:0}.rk .sc{grid-column:2}.rk .ctl{grid-column:3;grid-row:1 / span 2}
@@ -101,6 +95,14 @@ footer{font-size:.7rem;color:#a18f7d;text-align:center;padding:28px 0 8px}
 .idea-grid dl{margin:0}
 .idea-grid dt{font-weight:700}
 .idea-grid dd{margin:0 0 6px;white-space:pre-wrap}
+.idea-grid article{overflow-wrap:anywhere}
+.idea-actions{margin-top:8px}
+.idea-editor{margin-top:8px}
+.idea-grid [aria-pressed="true"],.interest-picks [aria-pressed="true"]{border-color:var(--accent);background:var(--sunken);color:var(--ink)}
+.interest-picks{margin:8px 0 12px}
+.interest-card h3{overflow-wrap:anywhere}
+.tabs .tab{padding-inline:9px}
+
 @page{size:A4 portrait;margin:15mm}
 @media print{
   body{background:#fff;color:#000;padding:0;font-size:11pt}
@@ -117,10 +119,10 @@ footer{font-size:.7rem;color:#a18f7d;text-align:center;padding:28px 0 8px}
 <style id="catstyle"></style>
 <header class="top"><div class="brandrow"><div class="logo" id="logo">🗺️</div><div><h1 class="brand">やりたいこと地図</h1><p class="tagline">好きなことを並べて、いまの自分の地図をつくろう</p><span id="status" class="chip">読み込み中</span></div>
 <button id="menuBtn" class="menubtn" type="button" aria-label="メニュー" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
-<div id="menu" class="menu" hidden><a href="#cats">🏷️ 分類を自分で決める</a><a href="#backup">💾 バックアップと復元</a></div></div></header>
+<div id="menu" class="menu" hidden><a href="#cats">🏷️ ラベルをつける</a><a href="#backup">💾 バックアップと復元</a></div></div></header>
 <div class="wrap">
-<nav class="tabs" role="tablist" aria-label="手順">
-<button class="tab" id="t-write" role="tab">✏️ 書き出す</button><button class="tab" id="t-map" role="tab">🗺️ 地図</button><button class="tab" id="t-roots" role="tab">🌱 根っこ</button><button class="tab" id="t-rank" role="tab">⭐ 優先順位</button><button class="tab" id="t-plan" role="tab">📝 まとめ</button>
+<nav class="tabs" role="tablist" aria-label="画面を選ぶ">
+<button class="tab" id="t-write" role="tab">書き出す</button><button class="tab" id="t-map" role="tab">並べて比べる</button><button class="tab" id="t-plan" role="tab">今週の一歩</button>
 </nav>
 <main>
 <section id="p-write" class="panel" hidden><div id="w-body"></div></section>
@@ -154,7 +156,7 @@ const sv=(t,p,...k)=>mk(document.createElementNS(NS,t),p,k);
 const AX=[{k:'fun',n:'ワクワク',s:'ワ',d:'考えるだけで気持ちが上がる'},{k:'flow',n:'没頭',s:'没',d:'時間を忘れて続けられる'},{k:'grow',n:'手応え',s:'手',d:'やるほど上達を感じる'},{k:'work',n:'仕事にしたい',s:'仕',d:'将来、仕事や活動として続けたい'},{k:'now',n:'今学べる',s:'今',d:'授業・学校の設備・家にある道具などでいま取り組める'}];
 const PAL=['#6aa6c4','#7fb07a','#e48a9a','#e6a04a','#a58bd0','#c98a5c','#d4b44a','#5fb3a6','#9a8c7c'];
 const CAT0=[['3d','3DCG','#6aa6c4'],['game','ゲーム','#7fb07a'],['ill','イラスト','#e48a9a'],['fig','フィギュア','#e6a04a'],['mov','映像','#a58bd0'],['etc','その他','#9a8c7c']];
-const catOf=k=>S.cats.find(c=>c.id===k)||S.cats[S.cats.length-1]||{id:'',name:'分類なし',color:'#9a8c7c'};
+const catOf=k=>S.cats.find(c=>c.id===k)||S.cats[S.cats.length-1]||{id:'',name:'ラベルなし',color:'#9a8c7c'};
 const catName=k=>catOf(k).name;const catColor=k=>catOf(k).color;
 function catCSS(){$('#catstyle').textContent=S.cats.map(c=>'.k-'+c.id+'{--cc:'+c.color+'}').join('');}
 function norm(o){if(!Array.isArray(o.cats)||!o.cats.length)o.cats=CAT0.map(c=>({id:c[0],name:c[1],color:c[2]}));return o;}
@@ -198,13 +200,14 @@ function ranked(){
   if(totalWeight)remainders.sort((a,b)=>b.remainder-a.remainder).slice(0,units-assigned).forEach(({x})=>{x.hours+=0.5;});
   return L;
 }
-const TABS=['write','map','roots','rank','plan'];
-const PAGES=TABS.concat(['cats','backup']);
+const TABS=['write','map','plan'];
+const PAGES=TABS.concat(['roots','rank','cats','backup']);
 const R={};let cur='write',lastTab='write';
 function show(t){
-  if(PAGES.indexOf(t)<0)t='write';cur=t;if(TABS.indexOf(t)>=0)lastTab=t;closeMenu();
+  if(PAGES.indexOf(t)<0)t='write';cur=t;if(!['cats','backup'].includes(t))lastTab=t;closeMenu();
   PAGES.forEach(k=>{$('#p-'+k).hidden=k!==t;});
-  TABS.forEach(k=>{$('#t-'+k).setAttribute('aria-selected',k===t?'true':'false');});
+  const tab=['roots','rank'].includes(t)?'map':t;
+  TABS.forEach(k=>{$('#t-'+k).setAttribute('aria-selected',k===tab?'true':'false');});
   R[t]();window.scrollTo(0,0);
 }
 function go(tab){if(location.hash==='#'+tab)show(tab);else location.hash=tab;}
@@ -222,10 +225,10 @@ function card(i){
     const b=e.currentTarget;if(b.dataset.arm){S.items=S.items.filter(x=>x!==i);save();renderWrite();return;}
     b.dataset.arm='1';b.textContent='本当に削除';setTimeout(()=>{delete b.dataset.arm;b.textContent='削除';},3000);}},'削除');
   const dot=h('span',{class:'dot'});const setDot=()=>{dot.className='dot k-'+(catOf(i.cat).id);};setDot();
-  const sel=h('select',{'aria-label':'分類',value:i.cat,onchange:e=>{i.cat=e.target.value;setDot();save();}},S.cats.map(c=>h('option',{value:c.id,text:c.name})));
+  const sel=h('select',{'aria-label':'ラベル',value:i.cat,onchange:e=>{i.cat=e.target.value;setDot();save();}},S.cats.map(c=>h('option',{value:c.id,text:c.name})));
   return h('div',{class:'card'},
     h('div',{class:'name-row'},h('input',{class:'nm',type:'text',value:i.name,placeholder:'例：短い映像を作る',maxlength:40,'aria-label':'やりたいこと・気になること',oninput:e=>{i.name=e.target.value;save();updateWriteAction();}}),del),
-    h('details',{class:'optional'},h('summary',{text:'ひとこと・分類・点数（任意）'}),
+    h('details',{class:'optional'},h('summary',{text:'ひとこと・ラベル・点数（任意）'}),
       h('div',{class:'row'},dot,sel),
       h('input',{type:'text',style:'width:100%;margin-bottom:6px',value:i.note||'',placeholder:'どんなところが気になる？','aria-label':'ひとこと',oninput:e=>{i.note=e.target.value;save();}}),
       h('input',{type:'text',style:'width:100%;margin-bottom:10px',value:i.kw||'',placeholder:'日記と照合する言葉（任意）','aria-label':'ジャーナルで使う言葉',oninput:e=>{i.kw=e.target.value;save();}}),
@@ -235,7 +238,7 @@ function card(i){
 function catEditor(){
   const rows=S.cats.map(c=>{
     const sw=h('button',{class:'swatch k-'+c.id,type:'button','aria-label':c.name+'の色を変える',title:'タップで色が変わります',onclick:()=>{c.color=PAL[(PAL.indexOf(c.color)+1)%PAL.length];catCSS();save();}});
-    const nm=h('input',{type:'text',value:c.name,maxlength:12,'aria-label':'分類の名前',oninput:e=>{c.name=e.target.value;save();},onchange:()=>{if(!c.name.trim())c.name='(名前なし)';save();R.cats();}});
+    const nm=h('input',{type:'text',value:c.name,maxlength:12,'aria-label':'ラベルの名前',oninput:e=>{c.name=e.target.value;save();},onchange:()=>{if(!c.name.trim())c.name='(名前なし)';save();R.cats();}});
     const used=S.items.filter(i=>catOf(i.cat).id===c.id).length;
     const del=h('button',{class:'btn sm danger',type:'button','aria-label':c.name+'を消す',onclick:e=>{
       if(S.cats.length<=1){flash(e.currentTarget,'最後の1つは消せません');return;}
@@ -244,7 +247,7 @@ function catEditor(){
       S.cats=S.cats.filter(x=>x!==c);const to=(S.cats.find(x=>x.name==='その他')||S.cats[S.cats.length-1]).id;
       S.items.forEach(i=>{if(i.cat===c.id)i.cat=to;});catCSS();save();R.cats();}},'消す');
     return h('div',{class:'catrow'},sw,nm,h('span',{class:'muted',style:'font-size:.8rem;white-space:nowrap',text:used+'件'}),del);});
-  const inp=h('input',{type:'text',maxlength:12,placeholder:'新しい分類(例: 音楽)','aria-label':'新しい分類',style:'flex:1'});
+  const inp=h('input',{type:'text',maxlength:12,placeholder:'新しいラベル(例: 音楽)','aria-label':'新しいラベル',style:'flex:1'});
   const add=()=>{const v=inp.value.trim();if(!v)return;const used=S.cats.map(c=>c.color);S.cats.push({id:uid(),name:v,color:PAL.find(p=>used.indexOf(p)<0)||PAL[S.cats.length%PAL.length]});catCSS();save();R.cats();};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)add();});
   return h('div',{class:'card'},h('div',{},rows),h('div',{class:'row',style:'margin-top:10px;flex-wrap:nowrap'},inp,h('button',{class:'btn sm',type:'button',onclick:add},'追加')));
@@ -255,7 +258,7 @@ function updateWriteAction(){
   button.hidden=count===0;
   const sampleButton=$('#start-sample');
   if(sampleButton)sampleButton.hidden=count>0;
-  button.textContent=count>1?'地図で見る':'今週の一歩を考える';
+  $('#write-compare').hidden=count<2;
 }
 function renderWrite(){
   const box=$('#w-body');box.replaceChildren();
@@ -272,14 +275,15 @@ function renderWrite(){
         S.items.push(newItem());save();renderWrite();
         const fields=$('#w-body').querySelectorAll('input.nm');fields[fields.length-1].focus();
       }},'もうひとつ書く'),
-      h('button',{class:'btn',id:'write-next',type:'button',onclick:()=>go(namedItems().length>1?'map':'plan')}),
+      h('button',{class:'btn',id:'write-next',type:'button',onclick:()=>go('plan')},'今週の一歩を考える'),
+      h('button',{class:'btn ghost',id:'write-compare',type:'button',onclick:()=>go('map')},'並べて比べる'),
       h('button',{class:'btn ghost',id:'start-sample',type:'button',onclick:()=>{if(namedItems().length)return;S=norm(sample());S.sample=false;save();renderWrite();}},'サンプルで試す')));
   updateWriteAction();
 }
 R.write=renderWrite;
 /* ---------- 2 地図 ---------- */
 let selId=null;
-const MET=[['like','好き(ワクワク+没頭)'],['fun','ワクワク'],['flow','没頭'],['grow','手応え'],['work','仕事にしたい'],['now','今学べる'],['roots','根っこ共有度']];
+const MET=[['like','好き(ワクワク+没頭)'],['fun','ワクワク'],['flow','没頭'],['grow','手応え'],['work','仕事にしたい'],['now','今学べる'],['roots','共通点の多さ']];
 const metName=k=>MET.find(m=>m[0]===k)[1];
 function renderMap(){
   const box=$('#m-body');box.replaceChildren();
@@ -289,7 +293,7 @@ function renderMap(){
     h('div',{class:'row',style:'gap:14px'},pick('x','横軸'),pick('y','縦軸'),pick('r','点の大きさ')),
     h('div',{class:'mapwrap',id:'mapwrap'}),
     h('div',{class:'row','aria-label':'地図の項目'},namedItems().map(i=>h('button',{class:'btn ghost',type:'button',onclick:()=>{selId=i.id;drawMap();$('#mapdetail').scrollIntoView({block:'nearest'});}},i.name))),
-    h('div',{id:'mapdetail'}),h('div',{class:'row'},onward('roots','根っこを見る'),onward('plan','今週の一歩を考える'))));
+    h('div',{id:'mapdetail'}),h('div',{class:'row'},onward('plan','今週の一歩を考える'),onward('roots','共通点を見つける'),onward('rank','今、どれを試す？'))));
   drawMap();
 }
 function drawMap(){
@@ -341,32 +345,66 @@ function drawMap(){
     AX.map(a=>h('div',{class:'sl',style:'margin:2px 0'},h('span',{text:a.n}),h('span',{class:'rbar'},h('i',{style:'width:'+it.s[a.k]*10+'%'})),h('output',{class:'mono',text:it.s[a.k]})))));
 }
 R.map=renderMap;
-/* ---------- 3 根っこ ---------- */
+/* ---------- 共通点 ---------- */
 function renderRoots(){
   const box=$('#r-body');box.replaceChildren();
-  const c=cnt(),n=namedItems().length;
-  const top=S.skills.slice().sort((a,b)=>c[b.id]-c[a.id])[0];
-  const users=top?namedItems().filter(i=>i.sk.indexOf(top.id)>=0).map(i=>i.name||'(無題)'):[];
-  const msg=top&&c[top.id]>=2?'いちばん多くのやりたいことを支えている根っこは「'+top.name+'」で、'+c[top.id]+'件('+users.join('、')+')で使います。':'共通の根っこはまだ見えていません。各やりたいことで使う技術や感覚に印を付けると、重なりが見えてきます。';
-  const head=h('tr',{},h('th'),namedItems().map(i=>h('th',{class:'v k-'+catOf(i.cat).id,text:i.name||'(無題)'})),h('th',{text:'件数'}));
-  const rows=S.skills.map(k=>h('tr',{},
-    h('th',{scope:'row'},k.name+' ',h('button',{class:'btn sm ghost',type:'button','aria-label':k.name+'を一覧から外す',title:'一覧から外す',onclick:()=>{S.skills=S.skills.filter(x=>x!==k);S.items.forEach(i=>{i.sk=i.sk.filter(s=>s!==k.id);});save();renderRoots();}},'×')),
-    namedItems().map(i=>{const on=i.sk.indexOf(k.id)>=0;
-      return h('td',{},h('button',{class:'cell k-'+catOf(i.cat).id,type:'button','aria-pressed':on?'true':'false','aria-label':(i.name||'無題')+'は'+k.name+'を使う',onclick:()=>{i.sk=on?i.sk.filter(s=>s!==k.id):i.sk.concat(k.id);save();renderRoots();}}));}),
-    h('td',{style:'white-space:nowrap'},h('span',{class:'bar'},h('i',{style:'width:'+(n?c[k.id]/n*100:0)+'%'})),h('span',{class:'mono',text:c[k.id]}))));
-  const inp=h('input',{type:'text',id:'newskill',placeholder:'技術や感覚を追加(例: 配色)',maxlength:20,'aria-label':'技術や感覚を追加'});
-  const add=()=>{const v=inp.value.trim();if(!v)return;S.skills.push({id:uid(),name:v});save();renderRoots();};
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter')add();});
-  box.append(h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-    h('div',{},h('h2',{text:'バラバラに見えて、つながっているもの'}),h('p',{class:'muted',style:'margin:0'},'列がやりたいこと、行が技術や感覚です。使うものに印を付けます。')),
-    h('div',{class:'card'},h('b',{text:msg})),
-    n?h('div',{class:'card scroll'},h('table',{class:'mx'},h('thead',{},head),h('tbody',{},rows))):h('div',{class:'card muted',text:'先に「1 書き出す」でやりたいことを入れてください。'}),
-    h('div',{class:'row'},inp,h('button',{class:'btn',type:'button',onclick:add},'追加')),
-    h('div',{class:'row'},onward('rank','優先順位を見る'),onward('plan','今週の一歩を考える'))));
+  const items=namedItems();
+  const shared=h('div',{class:'card','aria-live':'polite'});
+  const updateShared=()=>{
+    const counts=cnt();
+    const common=S.skills.filter(skill=>counts[skill.id]>=2).sort((a,b)=>counts[b.id]-counts[a.id]);
+    shared.replaceChildren(h('h3',{text:'見つかった共通点'}),
+      common.length?h('ul',{},common.map(skill=>h('li',{},h('b',{text:skill.name}),
+        ' — '+items.filter(item=>item.sk.includes(skill.id)).map(item=>item.name).join('、'))))
+        :h('p',{class:'muted',text:items.length<2?'気になることが増えたときに、共通点を見つけられます。':'二つ以上の活動に同じ言葉を付けると、ここに共通点が出ます。'}));
+  };
+  const activityCards=h('div',{class:'items'});
+  const renderCards=()=>{
+    activityCards.replaceChildren(...items.map(item=>{
+      const picks=h('div',{class:'row interest-picks'});
+      const input=h('input',{type:'text',maxlength:20,placeholder:'例：世界観を考える','aria-label':item.name+'の好きなところ'});
+      const renderPicks=()=>{
+        picks.replaceChildren(...S.skills.map(skill=>h('button',{class:'btn ghost',type:'button',
+          'aria-pressed':String(item.sk.includes(skill.id)),onclick:e=>{
+            const selected=item.sk.includes(skill.id);
+            item.sk=selected?item.sk.filter(id=>id!==skill.id):item.sk.concat(skill.id);
+            e.currentTarget.setAttribute('aria-pressed',String(!selected));save();updateShared();
+          }},skill.name)));
+      };
+      const add=e=>{
+        e.preventDefault();
+        const name=input.value.trim();
+        if(!name)return;
+        let skill=S.skills.find(entry=>entry.name===name);
+        if(!skill){skill={id:uid(),name};S.skills.push(skill);}
+        if(!item.sk.includes(skill.id))item.sk=item.sk.concat(skill.id);
+        save();input.value='';renderCards();updateShared();renderManage();
+      };
+      renderPicks();
+      return h('div',{class:'card interest-card'},h('h3',{text:item.name}),picks,
+        h('form',{class:'row',onsubmit:add},input,h('button',{class:'btn ghost',type:'submit'},'言葉を追加')));
+    }));
+  };
+  const manage=h('details',{class:'card'},h('summary',{text:'好きなところの言葉を整理する'}));
+  const manageList=h('div',{class:'row interest-picks'});
+  manage.append(manageList);
+  const renderManage=()=>{
+    manageList.replaceChildren(...S.skills.map(skill=>h('button',{class:'btn ghost',type:'button',onclick:()=>{
+      if(!window.confirm('「'+skill.name+'」をすべての活動から外しますか？'))return;
+      S.skills=S.skills.filter(entry=>entry!==skill);
+      S.items.forEach(item=>{item.sk=item.sk.filter(id=>id!==skill.id);});
+      save();renderCards();updateShared();renderManage();
+    }},skill.name+'を外す')));
+  };
+  box.append(h('div',{},h('h2',{text:'共通点を見つける'}),
+    h('p',{class:'muted',text:items.length?'それぞれの活動のどこが好き？ 当てはまる言葉を選んだり、自分の言葉を足したりできます。':'気になることを書いてから、好きなところを見てみましょう。'})),
+    ...(items.length?[shared,activityCards,manage]:[]),
+    h('div',{class:'row flow-actions'},onward(items.length?'plan':'write',items.length?'今週の一歩を考える':'気になることを書く'),onward('map','地図に戻る')));
+  renderCards();updateShared();renderManage();
 }
 R.roots=renderRoots;
 /* ---------- 4 優先順位 ---------- */
-const WL=AX.concat([{k:'roots',n:'根っこ共有度',d:'共通の技術が多いほど高い'}]);
+const WL=AX.concat([{k:'roots',n:'共通点の多さ',d:'ほかの活動と共通する好きなところや技術が多いほど高い'}]);
 function snapNote(){const s=S.snaps[S.snaps.length-1];if(!s)return null;const d=new Date(s.t);return (d.getMonth()+1)+'/'+d.getDate();}
 function drawRank(){
   const L=ranked(),last=S.snaps[S.snaps.length-1],box=$('#rk-list');box.replaceChildren();
@@ -413,7 +451,7 @@ function renderRank(){
   const hrs=h('input',{type:'number',min:0,max:80,step:1,value:S.hours,'aria-label':'週に使える時間',style:'width:5em',oninput:e=>{S.hours=Math.max(0,+e.target.value||0);save();drawRank();}});
   const jt=h('textarea',{id:'jtext',placeholder:'ジャーナリングの文章をここに貼り付け',oninput:e=>{S.journal=e.target.value;save();drawJournal();}});jt.value=S.journal||'';
   box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},
-    h('div',{},h('h2',{text:'何を大事にするかで、順位は変わる'}),h('p',{class:'muted',style:'margin:0'},'下の重み(0〜5)を動かすと順位が変わります。順位は答えではなく、考える材料です。')),
+    h('div',{},h('h2',{text:'今、どれを試す？'}),h('p',{class:'muted',style:'margin:0'},'下の重み(0〜5)を動かすと順位が変わります。順位は答えではなく、考える材料です。')),
     h('div',{class:'card'},h('h3',{text:'いま大事にしたいこと'}),h('div',{style:'display:flex;flex-direction:column;gap:6px;margin-top:8px'},ws)),
     h('div',{class:'card'},h('div',{class:'row',style:'justify-content:space-between'},h('h3',{text:'順位と役割'}),h('button',{class:'btn sm',type:'button',onclick:()=>{const L=ranked(),sc={};L.forEach(x=>{sc[x.i.id]=x.t;});S.snaps.push({t:Date.now(),sc,top:L.length?L[0].i.name:''});S.snaps=S.snaps.slice(-12);save();drawRank();}},'いまの状態を記録')),
       h('p',{id:'snapinfo',class:'muted',style:'margin:2px 0 6px;font-size:.85rem'}),h('div',{id:'rk-list'})),
@@ -430,7 +468,7 @@ function summaryText(){
   const L1=['やりたいこと地図 まとめ('+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+')'];
   Object.keys(ROLES).forEach(r=>{const g=by(r);if(g.length)L1.push('■ '+ROLES[r][0]+': '+g.map(x=>nm(x)+(r==='main'?'(総合'+f1(x.t)+')':'')).join('、'));});
   const top=S.skills.slice().sort((a,b)=>c[b.id]-c[a.id])[0];
-  if(top&&c[top.id]>=2)L1.push('■ 共通の根っこ: '+top.name+'('+c[top.id]+'件)');
+  if(top&&c[top.id]>=2)L1.push('■ 共通点: '+top.name+'('+c[top.id]+'件)');
   const hl=L.filter(x=>x.hours>0).map(x=>nm(x)+' '+(Math.round(x.hours*2)/2)+'時間');
   if(hl.length)L1.push('■ 週'+S.hours+'時間の使い方: '+hl.join(' / '));
   L.filter(x=>x.role!=='rest'&&(x.i.next||'').trim()).forEach(x=>L1.push('■ 次の一歩('+nm(x)+'): '+x.i.next.trim()));
@@ -495,6 +533,8 @@ function renderPlan(){
   const mode=h('select',{},h('option',{value:'start',text:'今週、何から始める？'}),h('option',{value:'help',text:'誰かの役に立つ形を考える'}));
   const status=h('p',{role:'status',class:'muted'});
   const suggestions=h('div',{class:'idea-grid'});
+  let picked=(item.suggestions||[]).find(idea=>idea['今週の一歩']===(item.pickedIdea||step.value));
+  const ideaControls=[];
   const action=h('p',{class:'chosen-step'});
   const alternatives=h('div',{hidden:true});
   const print=h('button',{class:'btn',type:'button',onclick:()=>window.print()},'印刷・PDF');
@@ -508,30 +548,55 @@ function renderPlan(){
     const value=step.value.trim();
     action.textContent=value||'ここに、あなたが選んだ一歩が入ります。';
     print.disabled=!value;
-    const otherSteps=(item.suggestions||[]).filter(idea=>idea['今週の一歩']!==value);
+    ideaControls.forEach(({idea,use,tools})=>{
+      const chosen=idea===picked;
+      use.setAttribute('aria-pressed',String(chosen));
+      use.textContent=chosen?'選んだ一歩':'この一歩を使う';
+      tools.hidden=!chosen;
+      tools.querySelector('button').disabled=!value;
+    });
+    const otherSteps=(item.suggestions||[]).filter(idea=>idea!==picked&&idea['今週の一歩']!==value);
     alternatives.hidden=!otherSteps.length;
     alternatives.replaceChildren(h('h3',{text:'ほかに試せること'}),
       h('ul',{},otherSteps.map(idea=>h('li',{text:idea['今週の一歩']}))));
     sum.value=summaryText();
   };
   const updatePrompt=()=>{prompt.value=promptFor(item,mode.value,selected.hours);};
-  step.addEventListener('input',()=>{item.next=step.value;S.focusItem=item.id;save();refresh();});
+  const saveStep=value=>{step.value=value;item.next=value;item.pickedIdea=picked?.['今週の一歩'];S.focusItem=item.id;save();refresh();};
+  step.addEventListener('input',()=>{picked=undefined;saveStep(step.value);});
   mode.addEventListener('change',updatePrompt);
   const showSuggestions=()=>{
     suggestions.replaceChildren();
+    ideaControls.length=0;
     (item.suggestions||[]).forEach(idea=>{
       const fields=suggestionKeys.slice(1).filter(key=>idea[key]);
+      const finalText=h('p',{class:'chosen-step','aria-live':'polite'});
+      const editField=h('textarea',{rows:2,maxlength:160,'aria-label':'選んだ一歩を編集',oninput:e=>{
+        saveStep(e.target.value);finalText.textContent=step.value;
+      }});
+      const editor=h('div',{class:'idea-editor',hidden:true},editField);
+      const edit=h('button',{class:'btn ghost',type:'button','aria-expanded':'false',onclick:e=>{
+        editor.hidden=!editor.hidden;
+        e.currentTarget.setAttribute('aria-expanded',String(!editor.hidden));
+        if(!editor.hidden)editField.focus({preventScroll:true});
+      }},'編集');
+      const tools=h('div',{class:'idea-actions'},finalText,h('div',{class:'row'},h('button',{class:'btn',type:'button',onclick:()=>window.print()},'印刷・PDF'),edit),editor);
       const use=h('button',{class:'btn ghost',type:'button',onclick:()=>{
-        step.value=idea['今週の一歩'];item.next=step.value;S.focusItem=item.id;save();refresh();step.focus();
+        if(picked===idea)return;
+        picked=idea;saveStep(idea['今週の一歩']);
+        finalText.textContent=step.value;editField.value=step.value;
       }},'この一歩を使う');
+      finalText.textContent=step.value;editField.value=step.value;
+      ideaControls.push({idea,use,tools});
       suggestions.append(h('article',{},h('h3',{text:idea['案']||'試してみる案'}),
-        h('dl',{},fields.flatMap(key=>[h('dt',{text:key}),h('dd',{text:idea[key]})])),use));
+        h('dl',{},fields.flatMap(key=>[h('dt',{text:key}),h('dd',{text:idea[key]})])),use,tools));
     });
   };
   const importReply=()=>{
     try{
       const ideas=readSuggestions(response.value);
-      item.suggestions=ideas;save();showSuggestions();refresh();
+      item.suggestions=ideas;picked=ideas.find(idea=>idea['今週の一歩']===(item.pickedIdea||step.value));
+      item.pickedIdea=picked?.['今週の一歩'];save();showSuggestions();refresh();
       status.textContent=ideas.length?'試してみたい一歩を選べます。':'AIから案はありませんでした。相談文を変えるか、一歩を直接書いてみましょう。';
     }catch{
       status.textContent='この形式は読み込めませんでした。AIの返事から気に入った一文を選び、上の「今週やること」に貼り付けられます。';
@@ -545,14 +610,14 @@ function renderPlan(){
   box.append(
     h('div',{},h('h2',{text:'今週の一歩を決めよう'}),h('p',{class:'muted',text:'気になることを選び、今週試せるくらい小さくしてみましょう。'})),
     h('div',{class:'card'},h('label',{class:'sel'},'どれを試す？',choose),
-      h('label',{class:'sel',style:'margin-top:10px'},'今週やること',step)),
+      h('label',{class:'sel',style:'margin-top:10px'},'今週やること',step),h('div',{class:'row idea-actions'},print)),
     h('details',{class:'card',open:!!item.suggestions?.length},h('summary',{text:'普段使うAIに相談する'}),
       h('p',{class:'muted',text:'内容を確認して、普段使うAIに貼り付けてください。日記は相談文に入りません。AIの返事は、コード欄のコピーボタンからコピーできます。'}),
       h('label',{class:'sel'},'相談したいこと',mode),
       prompt,h('div',{class:'row'},h('button',{class:'btn',type:'button',onclick:e=>copyText(prompt,e.currentTarget)},'相談文をコピー')),
       h('label',{class:'sel',style:'margin-top:12px'},'AIの返事',response),
       h('button',{class:'btn ghost',type:'button',onclick:importReply},'返事を読みやすく表示'),status,suggestions),
-    sheet,h('div',{class:'row'},print),
+    sheet,
     h('details',{class:'card'},h('summary',{text:'地図全体のまとめ・メモ'}),noteField('減らすこと','avoid'),noteField('聞いてみたいこと','question'),
       sum,h('button',{class:'btn ghost',type:'button',onclick:e=>copyText(sum,e.currentTarget)},'まとめをコピー')),
     h('div',{class:'row'},onward('backup','バックアップと復元')));
@@ -586,7 +651,7 @@ function renderBackup(note){
     h('p',{class:'muted',style:'font-size:.82rem;margin:0'},'読み込むと、いまの内容は読み込んだ内容に置き換わります。')));
 }
 R.backup=()=>renderBackup();
-R.cats=()=>{const box=$('#c-body');box.replaceChildren();box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},backHead('🏷️ 分類を自分で決める','やりたいことに付ける分類です。名前は書き換えられます。色の丸をタップすると色が変わります。'),catEditor()));};
+R.cats=()=>{const box=$('#c-body');box.replaceChildren();box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},backHead('🏷️ ラベルをつける','やりたいことを見分けるためのラベルです。名前は書き換えられます。色の丸をタップすると色が変わります。'),catEditor()));};
 /* ---------- 起動 ---------- */
 function closeMenu(){const m=$('#menu');if(m){m.hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');}}
 $('#menuBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#menu'),o=m.hidden;m.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o?'true':'false');});
